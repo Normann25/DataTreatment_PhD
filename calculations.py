@@ -239,12 +239,10 @@ def time_filtered_conc(df, df_keys, timestamps):
     start_time, end_time = pd.to_datetime(timestamps[0]), pd.to_datetime(timestamps[1])
     time = pd.to_datetime(df['Time'])
     time_filter = (time >= start_time) & (time <= end_time)
-    filtered_time = np.array(time[time_filter])
-    new_df = pd.DataFrame({'Time': filtered_time})
+    new_df = pd.DataFrame({'Time': time[time_filter]})
 
     for key in df_keys:
-        conc = np.array(df[key])
-        conc = pd.to_numeric(conc, errors='coerce')
+        conc = pd.to_numeric(df[key], errors='coerce')
         filtered_conc = conc[time_filter]
 
         new_df[key] = filtered_conc
