@@ -495,25 +495,27 @@ def plot_COS(df_AMS, AMS_DL, df_PTR, t_injection, t_zero, t_off):
 def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps, bg_timestamps, t_zero, nrows, ncols, RH, ylims, save_path):
     def plot_AURA(ax, twin_ax, daq, smps, ams, timestamps, bg_timestamps, t_zero, RH):
         if ams is not None:
-            ams_bg = time_filtered_conc(ams, ['HROrg'], bg_timestamps)
-            Org_DL = ams_bg['HROrg'].std() * 3
-            ams.loc[ams['HROrg'] < Org_DL, ['Ratio_H_C', 'Ratio_O_C']] = np.nan
-            ams = time_filtered_conc(ams, ['Ratio_H_C', 'Ratio_O_C'], timestamps)
+            ams_plot = ams.dropna()
+            ams_bg = time_filtered_conc(ams_plot, [ams_plot.keys()[0]], bg_timestamps)
+            print(bg_timestamps, ams_bg)
+            Org_DL = ams_bg[ams_plot.keys()[0]].std() * 3
+            ams_plot.loc[ams_plot[ams_plot.keys()[0]] < Org_DL, ['Ratio_H_C', 'Ratio_O_C']] = np.nan
+            ams_plot = time_filtered_conc(ams_plot, ['Ratio_H_C', 'Ratio_O_C'], timestamps)
 
-            plot_total(ax[3], ams, 'Ratio_O_C', 'tab:cyan', t_zero)
+            plot_total(ax[3], ams_plot, 'Ratio_O_C', 'tab:cyan', t_zero)
 
-        daq = time_filtered_conc(daq, ['Temp_C', 'RH_Percent', 'Laser_Distance'], timestamps)
-        smps = time_filtered_conc(smps, ['Geo. Mean (nm)', 'Total concentration'], timestamps)
+        daq_plot = time_filtered_conc(daq, ['Temp_C', 'RH_Percent', 'Laser_Distance'], timestamps)
+        smps_plot = time_filtered_conc(smps, ['Geo. Mean (nm)', 'Total concentration'], timestamps)
 
-        plot_total(ax[0], daq, 'Temp_C', 'tab:red', t_zero)
+        plot_total(ax[0], daq_plot, 'Temp_C', 'tab:red', t_zero)
         ax0_2 = twin_ax[0]
-        plot_total(ax0_2, daq, 'RH_Percent', 'tab:blue', t_zero)
+        plot_total(ax0_2, daq_plot, 'RH_Percent', 'tab:blue', t_zero)
 
-        plot_total(ax[1], daq, 'Laser_Distance', 'darkred', t_zero)
+        plot_total(ax[1], daq_plot, 'Laser_Distance', 'darkred', t_zero)
 
-        plot_total(ax[2], smps, 'Total concentration', 'purple', t_zero)
+        plot_total(ax[2], smps_plot, 'Total concentration', 'purple', t_zero)
         ax2_2 = twin_ax[1]
-        plot_total(ax2_2, smps, 'Geo. Mean (nm)', 'green', t_zero)
+        plot_total(ax2_2, smps_plot, 'Geo. Mean (nm)', 'green', t_zero)
 
         ax[0].set_title(f'{t_zero.split(' ')[0]} \n {RH}')
 
@@ -578,6 +580,7 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         ax = ax.T
         for i in range(ncols):
             if ams is not None:
+                print(ams_keys[i])
                 ams_df, bg_time = ams[ams_keys[i]], bg_timestamps[i]
             else:
                 ams_df, bg_time = None, None

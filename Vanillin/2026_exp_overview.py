@@ -13,7 +13,10 @@ pd.options.mode.chained_assignment = None  # suppress warnings
 #%%
 # Paths
 path = '../../../Data/Processed data/2026_vanillin-campaign/'
+parent_path_raw = '../../../Data/2026/'
 save_path = '../../../Figures/Vanillin/'
+folders = file_list(parent_path_raw, '')
+VL_folders = [f'{f}/' for f in folders if 'Vanillin' in f or 'vanillin' in f][3:-4]
 
 # Timestamps
 ## Experiment duration
@@ -44,18 +47,20 @@ AMS_keys = ['260501_AMS_vanillin+UV_dry_TS', '260429_AMS_vanillin+UV_85RH_TS',
 DAQ_keys = ['DataDAQ_260501', 'DataDAQ_260429', 'DataDAQ_260507', 'DataDAQ_260505']
 
 # Read data
-SMPS = import_SMPS([''], path, 0, [52]*13 + [0]*20 + [52]*16)
+SMPS = import_SMPS([''], path, 0, [0]*20 + [52]*16)
+SMPS_raw = import_SMPS(VL_folders, parent_path_raw, 0, [52]*len(VL_folders))
 # PTRMS = import_PTRMS([''], path)
 AMS = import_AMS([''], path, 0)
+AMS_raw = import_AMS(VL_folders, path, 0)
 DAQ = import_DAQ([''], path, 0)
 
 # Remove spikes from data
 for i, key in enumerate(DAQ_keys):
     # SMPS
     for row, min_conc in zip(SMPS_keys, [10, 0.01]):
-        temp = SMPS[row[i]]
+        temp = SMPS_raw[row[i]]
         temp.loc[temp['Total concentration'] <= min_conc, ['Median (nm)', 'Mean (nm)', 'Geo. Mean (nm)', 'Mode (nm)']] = np.nan
-        SMPS[row[i]] = remove_spikes_up(temp, ['Median (nm)', 'Mean (nm)', 'Geo. Mean (nm)', 'Mode (nm)'], 20)
+        SMPS_raw[row[i]] = remove_spikes_up(temp, ['Median (nm)', 'Mean (nm)', 'Geo. Mean (nm)', 'Mode (nm)'], 20)
     # DAQ
     DAQ[key] = remove_spikes(DAQ[key], ['Temp_C'], 5)
     if 'dry' in SMPS_keys[0][i]:
@@ -64,7 +69,7 @@ for i, key in enumerate(DAQ_keys):
 
 RH = ['dry', '85% RH', 'seeds, dry', 'seeds, 85% RH']
 
-fig, ax = plot_AURA_overview(DAQ, DAQ_keys, SMPS, SMPS_keys[0], AMS, AMS_keys, 
+fig, ax = plot_AURA_overview(DAQ, DAQ_keys, SMPS_raw, SMPS_keys[0], AMS_raw, AMS_keys, 
                              t_exp, t_HEPA, t_UV_on, 4, 4, RH, [(5, 100), (-1, 2)], save_path)
 #%%
 
