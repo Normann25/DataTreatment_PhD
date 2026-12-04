@@ -495,12 +495,12 @@ def plot_COS(df_AMS, AMS_DL, df_PTR, t_injection, t_zero, t_off):
 def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps, bg_timestamps, t_zero, nrows, ncols, RH, ylims, save_path):
     def plot_AURA(ax, twin_ax, daq, smps, ams, timestamps, bg_timestamps, t_zero, RH):
         if ams is not None:
-            ams_plot = ams.dropna()
-            ams_bg = time_filtered_conc(ams_plot, [ams_plot.keys()[0]], bg_timestamps)
+            temp = ams.dropna()
+            ams_bg = time_filtered_conc(temp, ['HROrg'], bg_timestamps)
             print(bg_timestamps, ams_bg)
-            Org_DL = ams_bg[ams_plot.keys()[0]].std() * 3
-            ams_plot.loc[ams_plot[ams_plot.keys()[0]] < Org_DL, ['Ratio_H_C', 'Ratio_O_C']] = np.nan
-            ams_plot = time_filtered_conc(ams_plot, ['Ratio_H_C', 'Ratio_O_C'], timestamps)
+            Org_DL = ams_bg['HROrg'].std() * 3
+            temp.loc[temp['HROrg'] < Org_DL, ['Ratio_H_C', 'Ratio_O_C']] = np.nan
+            ams_plot = time_filtered_conc(temp, ['Ratio_H_C', 'Ratio_O_C'], timestamps)
 
             plot_total(ax[3], ams_plot, 'Ratio_O_C', 'tab:cyan', t_zero)
 
