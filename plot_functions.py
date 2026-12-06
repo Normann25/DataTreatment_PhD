@@ -388,19 +388,20 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
     else:
         scatter_color = 'indigo'
         plot_total(axes[0], temp, parent_compound, 'indigo', t_zero)
-    axes[0].set(title = f'{t_zero.split(' ')[0]}, {RH}', ylabel = 'Concentration (ppb)')
+    axes[0].set(title = f"{t_zero.split(' ')[0]}, {RH}", ylabel = 'Concentration (ppb)')
     
     UV_on_df, std = running_mean(temp, [parent_compound], 'Time', '1min', ts_fit)
     UV_on_df['Time'] = (pd.to_datetime(UV_on_df.index) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
     UV_on_df = UV_on_df.reset_index(drop = True)
 
     axes[1].scatter(UV_on_df['Time'], np.log(UV_on_df[parent_compound]), color = scatter_color, s = 10)
-    on_values, on_errors, on_fit, y_error, on_R2 = least_squares_reg(UV_on_df['Time'], np.log(UV_on_df[parent_compound]), 
+    on_values, on_errors, on_fit, y_error, on_R2 = least_squares_reg(UV_on_df['Time'], 
+                                                                     np.log(UV_on_df[parent_compound]), 
                                                                      linear, True)
     axes[1].plot(UV_on_df['Time'], on_fit, color = 'k', lw = 1.2, ls = '--')
     axes[1].text(0.05, 0.075, f'ln[{labels[0]}] = {on_values[0]:.2e}t + {on_values[1]:.2f}', transform = axes[1].transAxes, bbox=dict(ec = 'white', fc = 'white', lw = 0.5, alpha = 0.9))
     axes[1].set_title('UV on', fontsize = 12)
-    print(f'{t_zero.split(' ')[0]}, {RH}, UV on: ln[{labels[0]}] = ({on_values[0]:.2e}+-{on_errors[0]:.2e})t + ({on_values[1]:.2f}+-{on_errors[1]:.2f})')
+    print(f"{t_zero.split(' ')[0]}, {RH}, UV on: ln[{labels[0]}] = ({on_values[0]:.2e}+-{on_errors[0]:.2e})t + ({on_values[1]:.2f}+-{on_errors[1]:.2f})")
 
     if ts_exp_end != None:
         UV_off_df, std = running_mean(temp, [parent_compound], 'Time', '1min', ts_exp_end)
@@ -414,7 +415,7 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
         axes[2].plot(UV_off_df['Time'], off_fit, color = 'k', lw = 1.2, ls = '--')
         axes[2].text(0.05, 0.075, f'ln[{labels[0]}] = {off_values[0]:.2e}t + {off_values[1]:.2f}', transform = axes[2].transAxes, bbox=dict(ec = 'white', fc = 'white', lw = 0.5, alpha = 0.9))
         axes[2].set_title('UV off', fontsize = 12)
-        print(f'{t_zero.split(' ')[0]}, {RH}, UV off: ln[{labels[0]}] = ({off_values[0]:.2e}+-{off_errors[0]:.2e})t + ({off_values[1]:.2f}+-{off_errors[1]:.2f})')
+        print(f"{t_zero.split(' ')[0]}, {RH}, UV off: ln[{labels[0]}] = ({off_values[0]:.2e}+-{off_errors[0]:.2e})t + ({off_values[1]:.2f}+-{off_errors[1]:.2f})")
 
     for ax in axes[1:]:
         ax.set(xlabel = 'Time (min)', ylabel = f'ln[{labels[0]}]')
@@ -497,7 +498,6 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         if ams is not None:
             temp = ams.dropna()
             ams_bg = time_filtered_conc(temp, ['HROrg'], bg_timestamps)
-            print(bg_timestamps, ams_bg)
             Org_DL = ams_bg['HROrg'].std() * 3
             temp.loc[temp['HROrg'] < Org_DL, ['Ratio_H_C', 'Ratio_O_C']] = np.nan
             ams_plot = time_filtered_conc(temp, ['Ratio_H_C', 'Ratio_O_C'], timestamps)
@@ -517,7 +517,7 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         ax2_2 = twin_ax[1]
         plot_total(ax2_2, smps_plot, 'Geo. Mean (nm)', 'green', t_zero)
 
-        ax[0].set_title(f'{t_zero.split(' ')[0]} \n {RH}')
+        ax[0].set_title(f"{t_zero.split(' ')[0]} \n {RH}")
 
         return
 
@@ -580,7 +580,6 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         ax = ax.T
         for i in range(ncols):
             if ams is not None:
-                print(ams_keys[i])
                 ams_df, bg_time = ams[ams_keys[i]], bg_timestamps[i]
             else:
                 ams_df, bg_time = None, None
@@ -603,7 +602,7 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
                 x_twin.tick_params(axis = 'y', which = 'both', labelright = False)
 
         set_ax_titles(ax[0], twin_ax[-1], nrows)
-        date = f'{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}'
+        date = f"{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}"
     else:
         twin_ax = ax[0].twinx(), ax[2].twinx()
         plot_AURA(ax, twin_ax, daq, smps, ams, timestamps, bg_timestamps, t_zero, RH)
@@ -646,7 +645,7 @@ def plot_SMPS(data, dictkeys, datatype, timestamps, run_length, RH, t_zero, nrow
             # Plot heatmap, total concentration, and geometric mean diameter for number
             fig1, axes1 = plt.subplots(2, 1, figsize = (6.3, 6))
             plot_timeseries(fig1, axes1, temp_number, df_keys, bin_means, 'number', time, 'Total concentration', None, t_zero[i])
-            axes1[0].set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
+            axes1[0].set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
             axes1[1].set_ylabel('Total number conc. (# cm$^{-3}$)', color = 'purple')
             axes1[1].tick_params(axis = 'y', labelcolor = 'purple')
             ax1_twin = axes1[1].twinx()
@@ -660,7 +659,7 @@ def plot_SMPS(data, dictkeys, datatype, timestamps, run_length, RH, t_zero, nrow
             # Plot heatmap, total concentration, and geometric mean diameter for mass
             fig2, axes2 = plt.subplots(2, 1, figsize = (6.3, 6))
             plot_timeseries(fig2, axes2, temp_mass, df_keys, bin_means, 'mass', time, 'Total concentration', None, t_zero[i])
-            axes2[0].set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
+            axes2[0].set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
             axes2[1].set_ylabel('Total mass conc. ($\mu$g m$^{-3}$)', color = 'purple')
             axes2[1].tick_params(axis = 'y', labelcolor = 'purple')
             ax2_twin = axes2[1].twinx()
@@ -679,20 +678,20 @@ def plot_SMPS(data, dictkeys, datatype, timestamps, run_length, RH, t_zero, nrow
                 ax = ax_mean
                 ax_number, ax_mass = ax_run_number, ax_run_mass
             number, mass, ax3, ax3_2 = plot_bin_mean(ax, [t_zero[i], time[1]], data[dictkeys[0][i]], data[dictkeys[1][i]], df_keys, 'Time', bin_means, None, True)
-            ax.set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
+            ax.set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
             axes_number.append(ax3)
             axes_mass.append(ax3_2)
 
             # Plot running size distributions
             plot_running_sizedist(fig_run_number, ax_number, running_number, bin_means, ['Diameter (nm)', 'dN/dlogDp (# cm$^{-3}$)'], run_length)
             plot_running_sizedist(fig_run_mass, ax_mass, running_mass, bin_means, ['Diameter (nm)', 'dM/dlogDp ($\mu$g m$^{-3}$)'], run_length)
-            ax_number.set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
-            ax_mass.set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
+            ax_number.set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
+            ax_mass.set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
 
         else:
             fig1, axes1 = plt.subplots(2, 1, figsize = (6.3, 6))
             plot_timeseries(fig1, axes1, data[dictkeys[i]], df_keys, bin_means, datatype, time, 'Total concentration', None, t_zero[i])
-            axes1[0].set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
+            axes1[0].set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
             fig1.tight_layout()
             fig1.savefig(f'{save_path}Timeseries_{dictkeys[i]}.jpg', dpi = 600)
             if datatype == 'number':
@@ -715,22 +714,22 @@ def plot_SMPS(data, dictkeys, datatype, timestamps, run_length, RH, t_zero, nrow
                     ax_number = ax_run_number
 
                 number, mass, ax2, ax2_2 = plot_bin_mean(ax, [t_zero[i], time[1]], data[dictkeys[i]], None, df_keys, 'Time', bin_means, None, False)
-                ax.set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
+                ax.set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
                 axes_number.append(ax2)
 
                 plot_running_sizedist(fig_run_number, ax_number, running, bin_means, ['Diameter (nm)', 'dN/dlogDp (# cm$^{-3}$)'], run_length)
-                ax_number.set_title(f'{t_zero[i].split(' ')[0]}, {RH[i]}')
+                ax_number.set_title(f"{t_zero[i].split(' ')[0]}, {RH[i]}")
     
     fig_mean.tight_layout()
-    fig_mean.savefig(f'{save_path}{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}SizeDist.jpg', dpi = 600)
+    fig_mean.savefig(f"{save_path}{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}SizeDist.jpg", dpi = 600)
 
     if 'number' in datatype:
         fig_run_number.tight_layout()
-        fig_run_number.savefig(f'{save_path}{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}_Running_SizeDist_number.jpg', dpi = 600)
+        fig_run_number.savefig(f"{save_path}{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}_Running_SizeDist_number.jpg", dpi = 600)
 
     if 'mass' in datatype:
         fig_run_mass.tight_layout()
-        fig_run_mass.savefig(f'{save_path}{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}_Running_SizeDist_mass.jpg', dpi = 600)
+        fig_run_mass.savefig(f"{save_path}{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}_Running_SizeDist_mass.jpg", dpi = 600)
 
     return axes_number, axes_mass if axes_mass else None
 
@@ -754,14 +753,14 @@ def plot_AMS(df, PToF_df, t_zero, timestamps, bg_timestamps, HEPA_corr, runlengt
     for color, key in zip(['#00cc00', '#0000ff', '#ff0000', '#ffaa00', '#ff00cc'], species_keys):
         plot_total(ax1, new_df, key, color, t_zero)
     ax1.legend(['HROrg DL'] + species_keys)
-    ax1.set(ylabel = 'Concentration ($\mu$g m$^{-3}$)', title = f'{t_zero.split(' ')[0]}, {RH}')
+    ax1.set(ylabel = 'Concentration ($\mu$g m$^{-3}$)', title = f"{t_zero.split(' ')[0]}, {RH}")
     fig1.tight_layout()
     fig1.savefig(f'{save_path}{date}_AMS_TS.jpg', dpi = 600)
 
     fig2, ax2 = plt.subplots(2, 1, figsize = (6.3, 6))
     for color, key in zip(['#00cc00', '#7f0073', '#ff00e6', '#009900'], family_keys[:4]):
         plot_total(ax2[0], new_df, key, color, t_zero)
-        ax2[0].set(ylabel = 'Concentration ($\mu$g m$^{-3}$)', title = f'{t_zero.split(' ')[0]}, {RH}')
+        ax2[0].set(ylabel = 'Concentration ($\mu$g m$^{-3}$)', title = f"{t_zero.split(' ')[0]}, {RH}")
         ax2[0].legend(['Total org', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$'])
     for color, key in zip(['#9039e6', '#205f7f'], family_keys[4:]):
         plot_total(ax2[1], new_df, key, color, t_zero)
@@ -770,7 +769,8 @@ def plot_AMS(df, PToF_df, t_zero, timestamps, bg_timestamps, HEPA_corr, runlengt
     fig2.tight_layout()
     fig2.savefig(f'{save_path}{date}_AMSfamily_TS.jpg', dpi = 600)
 
-    fig3, ax3 = vanKrevelen_ts(new_df, VK_keys, Org_DL, t_zero, [t_zero, timestamps[1]], runlength, f'{t_zero.split(' ')[0]}, {RH}')
+    fig3, ax3 = vanKrevelen_ts(new_df, VK_keys, Org_DL, t_zero, [t_zero, timestamps[1]], 
+                               runlength, f"{t_zero.split(' ')[0]}, {RH}")
     fig3.tight_layout(pad = 0.75)
     fig3.savefig(f'{save_path}{date}_vanKrevelen_AMS.jpg', dpi = 600)
 

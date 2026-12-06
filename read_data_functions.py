@@ -34,9 +34,9 @@ def import_data(path, parent_path, timelabel, time_format, hour):
             if timelabel is not None:
                 try:
                     if 'AMS' in file:
-                        df['Time'] = pd.to_datetime(df[timelabel])
+                        df['Time'] = pd.to_datetime(df[timelabel], format = time_format)
                     else:
-                        df['Time'] = format_timestamps(df[timelabel], time_format, '%d/%m/%Y %H:%M:%S')
+                        df['Time'] = format_timestamps(df[timelabel], time_format, '%Y-%m-%d %H:%M:%S')
                     df['Time'] =  df['Time'] + pd.Timedelta(hours = hour)
                 except KeyError:
                     pass
@@ -49,7 +49,7 @@ def import_data(path, parent_path, timelabel, time_format, hour):
             
             if timelabel is not None:
                 try:
-                    df['Time'] = format_timestamps(df[timelabel], time_format, '%d/%m/%Y %H:%M:%S')
+                    df['Time'] = format_timestamps(df[timelabel], time_format, '%Y-%m-%d %H:%M:%S')
                     df['Time'] =  df['Time'] + pd.Timedelta(hours = hour)
                 except KeyError:
                     pass
@@ -62,7 +62,7 @@ def import_data(path, parent_path, timelabel, time_format, hour):
             
             if timelabel is not None:
                 try:
-                    df['Time'] = format_timestamps(df[timelabel], time_format, '%d/%m/%Y %H:%M:%S')
+                    df['Time'] = format_timestamps(df[timelabel], time_format, '%Y-%m-%d %H:%M:%S')
                     df['Time'] =  df['Time'] + pd.Timedelta(hours = hour)
                 except KeyError:
                     pass
@@ -71,11 +71,11 @@ def import_data(path, parent_path, timelabel, time_format, hour):
 
     return data_dict
 
-def import_AMS(paths, parent_path, hour):
+def import_AMS(paths, parent_path, time_format, hour):
     new_dict = {}
 
     for path in paths:
-        data = import_data(f'{parent_path}{path}AMS/', '', 't_series', '%d-%m-%Y %H:%M:%S', hour)
+        data = import_data(f'{parent_path}{path}AMS/', '', 't_series', time_format, hour)
         for key in data.keys():
             if 'TS' in key:
                 data[key] = data[key].drop(['t_series'], axis = 1)

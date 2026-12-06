@@ -237,7 +237,7 @@ def SOA_yield(VOC_start, VOC_max_mass, particle_max_mass, Mw, T):
 
 def time_filtered_conc(df, df_keys, timestamps):
     start_time, end_time = pd.to_datetime(timestamps[0]), pd.to_datetime(timestamps[1])
-    time = pd.to_datetime(df['Time'])
+    time = df['Time']       # should have dtype: datetime64[ns]
     time_filter = (time >= start_time) & (time <= end_time)
     new_df = pd.DataFrame({'Time': time[time_filter]})
 
