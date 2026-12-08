@@ -383,8 +383,6 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
         colors = cmap(np.linspace(0, 1, n_lines))
         scatter_color = colors[0]
         for color, compound in zip(colors[:-1], [parent_compound] + fragments):
-            quantile_mask = (temp[compound] < temp[compound].quantile(0.01)) & (temp[compound] < temp[compound].quantile(0.99))
-            temp = temp[quantile_mask]
             plot_total(axes[0], temp, compound, color, t_zero)
         axes[0].legend(labels = labels)
     else:
@@ -395,6 +393,8 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
     UV_on_df = running_mean(temp, [parent_compound], 'Time', '1min', ts_fit)[0]
     UV_on_df['Time'] = (pd.to_datetime(UV_on_df.index) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
     UV_on_df = UV_on_df.reset_index(drop = True)
+    quantile_UV_on = (UV_on_df[parent_compound] > UV_on_df[parent_compound].quantile(0.01)) & (UV_on_df[parent_compound] < UV_on_df[parent_compound].quantile(0.99))
+    UV_on_df = UV_on_df[quantile_UV_on]
 
     axes[1].scatter(UV_on_df['Time'], np.log(UV_on_df[parent_compound]), color = scatter_color, s = 10)
     on_values, on_errors, on_fit, y_error, on_R2 = least_squares_reg(UV_on_df['Time'], np.log(UV_on_df[parent_compound]), 
@@ -408,6 +408,8 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
         UV_off_df = running_mean(temp, [parent_compound], 'Time', '1min', ts_exp_end)[0]
         UV_off_df['Time'] = (pd.to_datetime(UV_off_df.index) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
         UV_off_df = UV_off_df.reset_index(drop = True)
+        quantile_UV_on = (UV_off_df[parent_compound] > UV_off_df[parent_compound].quantile(0.01)) & (UV_off_df[parent_compound] < UV_off_df[parent_compound].quantile(0.99))
+        UV_off_df = UV_off_df[quantile_UV_on]
 
         axes[2].scatter(UV_off_df['Time'], np.log(UV_off_df[parent_compound]), color = scatter_color, s = 10)
         off_values, off_errors, off_fit, y_error, off_R2 = least_squares_reg(UV_off_df['Time'], 
