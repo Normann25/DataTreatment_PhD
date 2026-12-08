@@ -383,6 +383,8 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
         colors = cmap(np.linspace(0, 1, n_lines))
         scatter_color = colors[0]
         for color, compound in zip(colors[:-1], [parent_compound] + fragments):
+            quantile_mask = (temp[compound] < temp[compound].quantile(0.01)) & (temp[compound] < temp[compound].quantile(0.99))
+            temp = temp[quantile_mask]
             plot_total(axes[0], temp, compound, color, t_zero)
         axes[0].legend(labels = labels)
     else:
@@ -390,7 +392,7 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
         plot_total(axes[0], temp, parent_compound, 'indigo', t_zero)
     axes[0].set(title = f'{t_zero.split(' ')[0]}, {RH}', ylabel = 'Concentration (ppb)')
     
-    UV_on_df, std = running_mean(temp, [parent_compound], 'Time', '1min', ts_fit)
+    UV_on_df = running_mean(temp, [parent_compound], 'Time', '1min', ts_fit)[0]
     UV_on_df['Time'] = (pd.to_datetime(UV_on_df.index) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
     UV_on_df = UV_on_df.reset_index(drop = True)
 
@@ -403,7 +405,7 @@ def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_
     print(f'{t_zero.split(' ')[0]}, {RH}, UV on: ln[{labels[0]}] = ({on_values[0]:.2e}+-{on_errors[0]:.2e})t + ({on_values[1]:.2f}+-{on_errors[1]:.2f})')
 
     if ts_exp_end != None:
-        UV_off_df, std = running_mean(temp, [parent_compound], 'Time', '1min', ts_exp_end)
+        UV_off_df = running_mean(temp, [parent_compound], 'Time', '1min', ts_exp_end)[0]
         UV_off_df['Time'] = (pd.to_datetime(UV_off_df.index) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
         UV_off_df = UV_off_df.reset_index(drop = True)
 
