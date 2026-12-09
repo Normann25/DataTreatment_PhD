@@ -41,8 +41,8 @@ RH = ['70% RH', '70% RH', '85% RH', '85% RH']
 # Read data
 SMPS = {}
 SMPS_raw = import_SMPS([''], parent_path, 0, [52]*13 + [0]*20 + [52]*16)
-PTRMS = import_PTRMS([''], parent_path)
-AMS = import_AMS([''], parent_path, 0)
+PTRMS = import_PTRMS([''], parent_path, False)
+AMS = import_AMS([''], parent_path, 0, '%d-%m-%Y %H:%M:%S')
 DAQ = import_DAQ([''], parent_path, 0)
 for i, key in enumerate(np.array(SMPS_keys).flatten()):
     if 'mass' in key:
@@ -72,8 +72,6 @@ bg_timestamps = [['2026-04-29 09:50', '2026-04-29 10:02'],
                  ['2026-04-30 07:29', '2026-04-30 07:36']]
 for i, key in enumerate(['260429_VL+UV_RH85_all', '260430_VL+UV_RH85_all']):
     PTRMS[f'{key.split('_')[0]}_VL+UV_RH85_OC-HC'] = calc_OC_HC_PTRMS(PTRMS[key], bg_timestamps[i])
-#%%
-print(len(PTRMS['260429_VL+UV_RH85_products'].keys()))
 #%%
 # Experiment overview
 for i, time in enumerate(timestamps):

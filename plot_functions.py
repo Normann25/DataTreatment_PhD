@@ -496,20 +496,20 @@ def plot_COS(df_AMS, AMS_DL, df_PTR, t_injection, t_zero, t_off):
 
     return fig, axes, OC_ax
 
-def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps, bg_timestamps, t_zero, nrows, ncols, RH, ylims, save_path):
-    def plot_AURA(ax, twin_ax, daq, smps, ams, timestamps, bg_timestamps, t_zero, RH):
+def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ptr, ptr_keys, ams, ams_keys, timestamps, bg_timestamps, t_zero, nrows, ncols, RH, ylims, save_path):
+    def plot_AURA(ax, twin_ax, daq, smps, ptr, ams, timestamps, bg_timestamps, t_zero, RH):
         if ams is not None:
             temp = ams.dropna()
             ams_bg = time_filtered_conc(temp, ['HROrg'], bg_timestamps)
-            print(bg_timestamps, ams_bg)
             Org_DL = ams_bg['HROrg'].std() * 3
             temp.loc[temp['HROrg'] < Org_DL, ['Ratio_H_C', 'Ratio_O_C']] = np.nan
             ams_plot = time_filtered_conc(temp, ['Ratio_H_C', 'Ratio_O_C'], timestamps)
 
-            plot_total(ax[3], ams_plot, 'Ratio_O_C', 'tab:cyan', t_zero)
+            plot_total(ax[4], ams_plot, 'Ratio_O_C', 'tab:cyan', t_zero)
 
         daq_plot = time_filtered_conc(daq, ['Temp_C', 'RH_Percent', 'Laser_Distance'], timestamps)
         smps_plot = time_filtered_conc(smps, ['Geo. Mean (nm)', 'Total concentration'], timestamps)
+        ptr_plot = time_filtered_conc(ptr, ['VOC total'], timestamps)
 
         plot_total(ax[0], daq_plot, 'Temp_C', 'tab:red', t_zero)
         ax0_2 = twin_ax[0]
@@ -520,6 +520,8 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         plot_total(ax[2], smps_plot, 'Total concentration', 'purple', t_zero)
         ax2_2 = twin_ax[1]
         plot_total(ax2_2, smps_plot, 'Geo. Mean (nm)', 'green', t_zero)
+
+        plot_total(ax[3], ptr_plot, 'VOC total', 'indigo', t_zero)
 
         ax[0].set_title(f'{t_zero.split(' ')[0]} \n {RH}')
 
@@ -535,8 +537,10 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         ax[2].set_ylabel('N (# cm$^{-3}$)', color = 'purple')
         twin_ax[1].set_ylabel('D$_{p}$ (nm)', color = 'green')
 
-        if nrows >= 4:
-            ax[3].set_ylabel('O:C', color = 'tab:cyan')
+        ax[3].set_ylabel('VOC (ppb)', color = 'indigo')
+
+        if nrows >= 5:
+            ax[4].set_ylabel('O:C', color = 'tab:cyan')
 
         return
 
@@ -562,15 +566,20 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         ax[2].spines['right'].set_color('green')
         ax[2].spines['left'].set_linewidth(0.9)
         ax[2].spines['right'].set_linewidth(0.9)
+        ax[2].set_xlabel(None)
         twin_ax[1].tick_params(axis = 'y', labelcolor = 'green', color = 'green', which = 'both')
         twin_ax[1].spines['left'].set_color('purple')
         twin_ax[1].spines['right'].set_color('green')
 
+        ax[3].tick_params(axis = 'y', labelcolor = 'indigo', color = 'indigo', which = 'both')
+        ax[3].spines['left'].set_color('indigo')
+        ax[3].spines['left'].set_linewidth(0.9)
+
         if nrows >= 4:
-            ax[2].set_xlabel(None)
-            ax[3].tick_params(axis = 'y', labelcolor = 'tab:cyan', color = 'tab:cyan', which = 'both')
-            ax[3].spines['left'].set_color('tab:cyan')
-            ax[3].spines['left'].set_linewidth(0.9)
+            ax[3].set_xlabel(None)
+            ax[4].tick_params(axis = 'y', labelcolor = 'tab:cyan', color = 'tab:cyan', which = 'both')
+            ax[4].spines['left'].set_color('tab:cyan')
+            ax[4].spines['left'].set_linewidth(0.9)
 
         return
     if ncols > 2:
@@ -584,7 +593,6 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         ax = ax.T
         for i in range(ncols):
             if ams is not None:
-                print(ams_keys[i])
                 ams_df, bg_time = ams[ams_keys[i]], bg_timestamps[i]
             else:
                 ams_df, bg_time = None, None
@@ -592,7 +600,7 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
             x_twins = [ax[i][0].twinx(), ax[i][2].twinx()]
             twin_ax.append(x_twins)
 
-            plot_AURA(ax[i], x_twins, daq[daq_keys[i]], smps[smps_keys[i]], ams_df, 
+            plot_AURA(ax[i], x_twins, daq[daq_keys[i]], smps[smps_keys[i]], ptr[ptr_keys[i]], ams_df, 
                       timestamps[i], bg_time, t_zero[i], RH[i])
             set_ax_labelcolors(ax[i], x_twins, nrows)
 
@@ -610,7 +618,7 @@ def plot_AURA_overview(daq, daq_keys, smps, smps_keys, ams, ams_keys, timestamps
         date = f'{t_zero[0].split(' ')[0]}_{t_zero[-1].split(' ')[0]}'
     else:
         twin_ax = ax[0].twinx(), ax[2].twinx()
-        plot_AURA(ax, twin_ax, daq, smps, ams, timestamps, bg_timestamps, t_zero, RH)
+        plot_AURA(ax, twin_ax, daq, smps, ptr, ams, timestamps, bg_timestamps, t_zero, RH)
         set_ax_labelcolors(ax, twin_ax, nrows)
         set_ax_titles(ax, twin_ax, nrows)
         date = t_zero.split(' ')[0]
