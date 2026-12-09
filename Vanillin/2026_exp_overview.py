@@ -79,11 +79,12 @@ RH = ['dry', '85% RH', 'seeds, dry', 'seeds, 85% RH']
 
 cmap = mpl.colormaps['viridis']
 colors = cmap(np.linspace(0, 1, 6))
-line_styles = ['-', (0, (1, 5)), (0, (5, 6)), (0, (3, 6, 1, 6))]
 
+# AURA overview
 fig1, ax1 = plot_AURA_overview(DAQ, DAQ_keys, SMPS_raw, SMPS_keys[0], PTRMS, PTRMS_keys, AMS_raw, AMS_keys, 
                                t_exp, t_HEPA, t_UV_on, 5, 4, RH, [(5, 100), (-0.5, 1.5)], save_path)
-
+#%%
+# SMPS number and mass timeseries
 fig2, ax2 = plt.subplots(1, 2, figsize = (6.3, 3))
 for ax in ax2:
     ax.axvspan(0, 240, color = 'yellow', alpha = 0.15, lw = 0, label = None)
@@ -97,32 +98,60 @@ ax2[0].set(ylabel = 'N (# cm$^{-3}$)', xlim = (-100, 300), xlabel = 'Time (min)'
 ax2[1].set(ylabel = 'M ($\mu$g m$^{-3}$)', xlim = (-100, 300), xlabel = 'Time (min)')
 fig2.tight_layout()
 fig2.savefig(f"{save_path}SMPS_timeseries.jpg", dpi = 600)
-
+#%%
+# AMS organic and sulfate timeseries
+AMS_colors = ['#00cc00', '#ff0000', '#7f0073', '#ff00e6', '#009900', '#9039e6']
+AMS_species = ['HROrg', 'HRSO4', 'familyCHO1', 'familyCHOgt1', 'familyCH', 'familyCHN']
+species_labels = ['Total SOA', 'SO$_{4}^{2-}$', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$', 'C$_{x}$H$_{y}$N$_{z}$']
 fig3, ax3 = plt.subplots(2, 2, figsize = (6.3, 6))
 for ax, bg_time, t_zero, t_off, key, label in zip(ax3.flatten(), t_HEPA, t_UV_on, t_UV_off, AMS_keys, ['a)', 'b)', 'c)', 'd)']):
-    bg_df = time_filtered_conc(AMS_raw[key], 
-                               ['HROrg', 'HRSO4', 'familyCHO1', 'familyCHOgt1', 'familyCH', 'familyCHN'], 
-                               bg_time)
+    bg_df = time_filtered_conc(AMS_raw[key], AMS_species, bg_time)
     ax.axvspan(0, 240, color = 'yellow', alpha = 0.15, lw = 0, label = None)
     ax.set(xlim = (-100, 300), xlabel = 'Time (min)', ylabel = 'Concentration ($\mu$g m$^{-3}$)')
     time = (AMS_raw[key]['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
-    ax.plot(time, AMS_raw[key]['HROrg'] - bg_df['HROrg'].mean(), 
-            color = '#00cc00', label = 'Total SOA', lw = 0.9)
-    ax.plot(time, AMS_raw[key]['HRSO4'] - bg_df['HRSO4'].mean(), 
-            color = '#ff0000', label = 'SO$_{4}^{2-}$', lw = 0.9)
-    ax.plot(time, AMS_raw[key]['familyCHO1'] - bg_df['familyCHO1'].mean(), 
-            color = '#7f0073', label = 'C$_{x}$H$_{y}$O$_{1}$', lw = 0.9)
-    ax.plot(time, AMS_raw[key]['familyCHOgt1'] - bg_df['familyCHOgt1'].mean(), 
-            color = '#ff00e6', label = 'C$_{x}$H$_{y}$O$_{>1}$', lw = 0.9)
-    ax.plot(time, AMS_raw[key]['familyCH'] - bg_df['familyCH'].mean(), 
-            color = '#009900', label = 'C$_{x}$H$_{y}$', lw = 0.9)
-    ax.plot(time, AMS_raw[key]['familyCHN'] - bg_df['familyCHN'].mean(), 
-            color = '#9039e6', label = 'C$_{x}$H$_{y}$N$_{z}$', lw = 0.9)
+    for specie, clr, specie_label in zip(AMS_species, AMS_colors, species_labels):
+        ax.plot(time, AMS_raw[key][specie] - bg_df[specie].mean(), color = clr, label = specie_label, lw = 0.9)
     ax.text(0.05, 0.9, label, transform = ax.transAxes, fontsize = 12)
 handles, labels = ax3[0][0].get_legend_handles_labels()
 fig3.legend(handles, labels, loc='upper center', ncol = 6, borderpad = -0.1)
 fig3.tight_layout(pad = 2)
 fig3.savefig(f"{save_path}AMS_timeseries_v2.jpg", dpi = 600)
+#%%
+# Wall loss correction does not completely work
+fig4, ax4 = plt.subplots(1, 2, figsize = (6.3, 3))
+for ax, ylabel in zip(ax4, ['SMPS conc. ($\mu$g m$^{-3}$)', 'AMS conc. ($\mu$g m$^{-3}$)']):
+    ax.axvspan(0, 240, color = 'yellow', alpha = 0.15, lw = 0, label = None)
+    ax.set(xlim = (-50, 300), xlabel = 'Time (min)', ylabel = ylabel)
+SMPS_minutes = (SMPS_raw[SMPS_keys[1][1]]['Time'] - pd.to_datetime(t_UV_on[1])) / pd.Timedelta(minutes = 1)
+ax4[0].plot(SMPS_minutes, SMPS_raw[SMPS_keys[1][1]]['Total concentration'], 
+         color = 'purple', lw = 1.2, label = 'Not corrected')
+ax4[0].plot(SMPS_minutes, SMPS[SMPS_keys[1][1]]['Total concentration'], 
+         color = 'purple', lw = 1.2, label = 'Corrected', ls = ':')
+AMS_minutes = (AMS_raw[AMS_keys[1]]['Time'] - pd.to_datetime(t_UV_on[1])) / pd.Timedelta(minutes = 1)
+ax4[1].plot(AMS_minutes, AMS_raw[AMS_keys[1]][AMS_species[0]], 
+         color = AMS_colors[0], lw = 0.9, label = None)
+ax4[1].plot(AMS_minutes, AMS[AMS_keys[1]][AMS_species[0]], 
+         color = AMS_colors[0], lw = 0.9, label = None, ls = ':')
+handles, labels = ax4[0].get_legend_handles_labels()
+fig4.legend(handles, labels, loc='upper center', ncol = 2, borderpad = -0.1)
+fig4.tight_layout()
+fig4.savefig(f"{save_path}wall_loss_corr.jpg", dpi = 600)
+#%%
+# Organic to sulfate ratio
+fig, axes = plt.subplots(1, 2, figsize = (6.3, 3))
+for ax, key, t_zero, exp_label in zip(axes, AMS_keys[2:], t_UV_on[2:], RH[2:]):
+    time = (AMS_raw[key]['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
+    total_mass = AMS_raw[key][AMS_species[:2]].sum(axis = 1)
+    org_fraction = AMS_raw[key][AMS_species[0]] / total_mass
+    sulfate_fraction = AMS_raw[key][AMS_species[1]] / total_mass
+    ax.fill_between(time, 0, sulfate_fraction, facecolor = AMS_colors[1])
+    ax.fill_between(time, np.ones(len(org_fraction))-org_fraction, 1, facecolor = AMS_colors[0])
+    ax.vlines(240, 0, 1, linestyles = '--', color = 'k')
+    ax.set(ylim = (0, 1), xlim = (-25, 300), xlabel = 'Time (min)', ylabel = 'Mass fraction', 
+           title = f"{t_zero.split(' ')[0]} \n {exp_label}")
+axes[1].legend(labels = [species_labels[1], 'Org'], bbox_to_anchor = (1.1, 1, 0, 0))
+fig.tight_layout()
+fig.savefig(f'{save_path}Org-sulfate_ratio.jpg', dpi = 600)
 #%%
 labels =  ['C$_{8}$H$_{8}$O$_{3}$H$^{+}$', 'C$_{5}$H$_{4}$H$^{+}$', 'C$_{6}$H$_{6}$O$_{2}$H$^{+}$', 
            'C$_{7}$H$_{8}$O$_{2}$H$^{+}$', 'C$_{8}$H$_{10}$O$_{4}$H$^{+}$']
