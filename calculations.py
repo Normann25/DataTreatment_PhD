@@ -92,6 +92,15 @@ def remove_spikes_down(df, df_keys, value):
 
     return df
 
+def get_max_conc(df, df_key, timestamps, timewindow):
+    new_df = time_filtered_conc(df, [df_key], timestamps)
+    t_max = new_df.loc[new_df[df_key] == max(new_df[df_key]), 'Time']
+    t_max = pd.to_datetime(t_max.iloc[0])
+    t_max = [t_max - pd.Timedelta(minutes = timewindow), t_max + pd.Timedelta(minutes = timewindow)]
+    max_conc_df = time_filtered_conc(df, [df_key], t_max)
+    max_conc, max_std = max_conc_df[df_key].mean(), max_conc_df[df_key].std()
+    return max_conc, max_std
+
 def wall_loss_corr(df, keys, t_zero, t_loss):
     """
     Wall loss correction of AURA data

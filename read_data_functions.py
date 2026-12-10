@@ -4,7 +4,9 @@ import os
 import sys
 from datetime import datetime
 import linecache
-#%%
+sys.path.append('../')
+from calculations import time_filtered_conc
+
 def file_list(path, parent_path):
     ParentPath = os.path.abspath(parent_path)
     if ParentPath not in sys.path:
@@ -68,17 +70,35 @@ def import_data(path, parent_path, timelabel, time_format, hour):
 
     return data_dict
 
-def import_AMS(paths, parent_path, hour, time_format):
+def import_AMS(paths, parent_path, hour, time_format, HEPA_timestamps):
     new_dict = {}
+    def format_AMS_df(df, t_HEPA):
+        df_keys = ['HROrg', 'HRNO3', 'HRSO4', 'HRNH4', 'HRChl',
+                   'familyCHN', 'familyCHO1', 'familyCHOgt1', 'familyCHO1N', 'familyCH']
+        bg_df = time_filtered_conc(df, df_keys, t_HEPA).dropna()
+        for df_key in df_keys:
+            df[df_key] = df[df_key] - bg_df[df_key].mean()
+        return df
 
     for path in paths:
         data = import_data(f'{parent_path}{path}AMS/', '', 't_series', time_format, hour)
+
+        
         for key in data.keys():
             if 'TS' in key:
                 data[key] = data[key].drop(['t_series'], axis = 1)
                 if 'PToF' not in key or 'ePToF' not in key:
                     data[key].columns = ['HROrg', 'HRNO3', 'HRSO4', 'HRNH4', 'HRChl', 'Ratio_H_C', 'Ratio_O_C', 
-                                     'familyCHN', 'familyCHO1', 'familyCHOgt1', 'familyCHO1N', 'familyCH', 'f43', 'f44', 'Time']
+                                    'familyCHN', 'familyCHO1', 'familyCHOgt1', 'familyCHO1N', 'familyCH', 'f43', 'f44', 'Time']
+                    if type(HEPA_timestamps) == list:
+                        for t_HEPA in HEPA_timestamps:
+                            if t_HEPA[0].split(' ')[0] == f"{data[key]['Time'][0]}".split(' ')[0]:
+                                data[key] = format_AMS_df(data[key], t_HEPA)
+
+                    if type(HEPA_timestamps) == pd.DataFrame:
+                        for t_HEPA in HEPA_timestamps.iterrows():
+                            if f"{t_HEPA[1].iloc[0]}".split(' ')[0] == f"{data[key]['Time'][0]}".split(' ')[0]:
+                                data[key] = format_AMS_df(data[key], [t_HEPA[1].iloc[0], t_HEPA[1].iloc[1]])
 
             new_dict[key] = data[key]
 

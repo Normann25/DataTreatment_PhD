@@ -138,6 +138,22 @@ fig4.tight_layout()
 fig4.savefig(f"{save_path}wall_loss_corr.jpg", dpi = 600)
 #%%
 # Organic to sulfate ratio
+def plot_org_sulfate_ratio(nrows, ncols df, t_zero, t_UV_off, x_lim, title):
+    if nrows > 1 or ncols > 1:
+        fig, axes = plt.subplots(nrows, ncols, figt)
+    time = (df['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
+    total_mass = df['HROrg', 'HRSO4'].sum(axis = 1)
+    org_fraction = df['HROrg'] / total_mass
+    sulfate_fraction = df['HRSO4'] / total_mass
+
+    ax.fill_between(time, 0, sulfate_fraction, facecolor = '#ff0000')
+    ax.fill_between(time, np.ones(len(org_fraction)) - org_fraction, 1, facecolor = '#00cc00')
+    if t_UV_off is not None:
+        UV_off = (pd.to_datetime(t_UV_off) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
+        ax.vlines(UV_off, 0, 1, linestyles = '--', color = 'k')
+    ax.set(ylim = (0, 1), xlim = x_lim, xlabel = 'Time(min)', ylabel = 'Mass fraction', title = title)
+    return
+
 fig, axes = plt.subplots(1, 2, figsize = (6.3, 3))
 for ax, key, t_zero, exp_label in zip(axes, AMS_keys[2:], t_UV_on[2:], RH[2:]):
     time = (AMS_raw[key]['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)

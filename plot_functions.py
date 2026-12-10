@@ -367,6 +367,21 @@ def vanKrevelen_multi_exp(ax, data_dict, dict_keys, df_keys, Org_DL, timestamps,
 
     return ax
 
+def plot_org_sulfate_ratio(ax, df, t_zero, t_UV_off, x_lim, title):
+    time = (df['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
+    total_mass = df[['HROrg', 'HRSO4']].sum(axis = 1)
+    org_fraction = df['HROrg'] / total_mass
+    sulfate_fraction = df['HRSO4'] / total_mass
+
+    ax.fill_between(time, 0, sulfate_fraction, facecolor = '#ff0000')
+    ax.fill_between(time, np.ones(len(org_fraction)) - org_fraction, 1, facecolor = '#00cc00')
+    if t_UV_off is not None:
+        UV_off = (pd.to_datetime(t_UV_off) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
+        ax.vlines(UV_off, 0, 1, linestyles = '--', color = 'k')
+    ax.set(ylim = (0, 1), xlim = x_lim, xlabel = 'Time(min)', ylabel = 'Mass fraction', title = title)
+
+    return ax
+
 def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_exp_end, RH):
     temp = df
 
