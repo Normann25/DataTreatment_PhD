@@ -4,7 +4,6 @@ sys.path.append('../')
 from read_data_functions import *
 from plot_functions import *
 from calculations import *
-from grouping import *
 plt.style.use('../Style.mplstyle')
 plt.rcParams['font.family'] = 'Arial'
 import warnings
@@ -46,16 +45,16 @@ PTRMS_keys = ['260501_VL+UV_dry', '260429_VL+UV_85RH', '260507_VL+UV+seeds_dry',
 DAQ_keys = ['DataDAQ_260501', 'DataDAQ_260429', 'DataDAQ_260507', 'DataDAQ_260505']
 
 # Read data
+timestamps = import_data(path, '', None, None, None)['timestamps']
+timestamps = timestamps.iloc[3:]
+for key in timestamps.keys()[1:]:
+    timestamps[key] = pd.to_datetime(timestamps[key], format = '%d-%m-%Y %H:%M')
 SMPS = import_SMPS([''], path, 0, [0]*20 + [52]*16)
 SMPS_raw = import_SMPS(VL_folders, parent_path_raw, 0, [52]*len(VL_folders))
 PTRMS = import_PTRMS([''], path, False)
-AMS = import_AMS([''], path, 0, '%Y-%m-%d %H:%M:%S')
-AMS_raw = import_AMS(VL_folders, path, 0, '%d-%m-%Y %H:%M:%S')
+AMS = import_AMS([''], path, 0, '%Y-%m-%d %H:%M:%S', timestamps[['HEPA start', 'HEPA stop']].iloc[3:])
+AMS_raw = import_AMS(VL_folders, path, 0, '%d-%m-%Y %H:%M:%S', timestamps[['HEPA start', 'HEPA stop']])
 DAQ = import_DAQ([''], path, 0)
-timestamps = import_data(path, '', None, None, None)['timestamps']
-timestamps = timestamps.drop(timestamps.index[timestamps['Exp ID'].isin([0.1, 0.2, 0.3])])
-for key in timestamps.keys()[1:]:
-    timestamps[key] = pd.to_datetime(timestamps[key], format = '%d-%m-%Y %H:%M')
 
 for key in PTRMS.keys():
     parent_compound = PTRMS[key].keys()[3]
@@ -88,12 +87,11 @@ fig1, ax1 = plot_AURA_overview(DAQ, DAQ_keys, SMPS_raw, SMPS_keys[0], PTRMS, PTR
 fig2, ax2 = plt.subplots(1, 2, figsize = (6.3, 3))
 for ax in ax2:
     ax.axvspan(0, 240, color = 'yellow', alpha = 0.15, lw = 0, label = None)
-for t_zero, t_off, number_key, mass_key, clr, label in zip(t_UV_on, t_UV_off, SMPS_keys[0], SMPS_keys[1], colors[:-2], RH):
-    time = (SMPS_raw[number_key]['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
-    ax2[0].plot(time, SMPS_raw[number_key]['Total concentration'], color = clr, label = label, lw = 1.2)
-    ax2[1].plot(time, SMPS_raw[mass_key]['Total concentration'], color = clr, label = label, lw = 1.2)
-handles, labels = ax2[1].get_legend_handles_labels()
-fig2.legend(handles, labels, loc='upper center', ncol = 4)
+for t_zero, number_key, mass_key, clr in zip(t_UV_on, SMPS_keys[0], SMPS_keys[1], colors[:-2]):
+    plot_total(ax2[0], SMPS_raw[number_key], 'Total concentration', clr, t_zero)
+    plot_total(ax2[1], SMPS_raw[mass_key], 'Total concentration', clr, t_zero)
+handles, _ = ax2[1].get_legend_handles_labels()
+fig2.legend(handles, labels = RH, loc='upper center', ncol = 4)
 ax2[0].set(ylabel = 'N (# cm$^{-3}$)', xlim = (-100, 300), xlabel = 'Time (min)')
 ax2[1].set(ylabel = 'M ($\mu$g m$^{-3}$)', xlim = (-100, 300), xlabel = 'Time (min)')
 fig2.tight_layout()
@@ -102,20 +100,27 @@ fig2.savefig(f"{save_path}SMPS_timeseries.jpg", dpi = 600)
 # AMS organic and sulfate timeseries
 AMS_colors = ['#00cc00', '#ff0000', '#7f0073', '#ff00e6', '#009900', '#9039e6']
 AMS_species = ['HROrg', 'HRSO4', 'familyCHO1', 'familyCHOgt1', 'familyCH', 'familyCHN']
-species_labels = ['Total SOA', 'SO$_{4}^{2-}$', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$', 'C$_{x}$H$_{y}$N$_{z}$']
+species_labels = ['Total SOA', 'SO$_{4}$', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$', 'C$_{x}$H$_{y}$N$_{z}$']
 fig3, ax3 = plt.subplots(2, 2, figsize = (6.3, 6))
 for ax, bg_time, t_zero, t_off, key, label in zip(ax3.flatten(), t_HEPA, t_UV_on, t_UV_off, AMS_keys, ['a)', 'b)', 'c)', 'd)']):
-    bg_df = time_filtered_conc(AMS_raw[key], AMS_species, bg_time)
     ax.axvspan(0, 240, color = 'yellow', alpha = 0.15, lw = 0, label = None)
     ax.set(xlim = (-100, 300), xlabel = 'Time (min)', ylabel = 'Concentration ($\mu$g m$^{-3}$)')
-    time = (AMS_raw[key]['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
     for specie, clr, specie_label in zip(AMS_species, AMS_colors, species_labels):
-        ax.plot(time, AMS_raw[key][specie] - bg_df[specie].mean(), color = clr, label = specie_label, lw = 0.9)
+        plot_total(ax, AMS_raw[key], specie, clr, t_zero)
     ax.text(0.05, 0.9, label, transform = ax.transAxes, fontsize = 12)
-handles, labels = ax3[0][0].get_legend_handles_labels()
-fig3.legend(handles, labels, loc='upper center', ncol = 6, borderpad = -0.1)
+handles, _ = ax3[0][0].get_legend_handles_labels()
+fig3.legend(handles, labels = species_labels, loc='upper center', ncol = 6, borderpad = -0.1)
 fig3.tight_layout(pad = 2)
 fig3.savefig(f"{save_path}AMS_timeseries_v2.jpg", dpi = 600)
+
+# Organic to sulfate ratio
+fig, axes = plt.subplots(1, 2, figsize = (6.3, 3))
+for ax, key, t_zero, t_off, exp_label in zip(axes, AMS_keys[2:], t_UV_on[2:], t_UV_off[2:], RH[2:]):
+    title = f"{t_zero.split(' ')[0]} \n {exp_label}"
+    plot_org_sulfate_ratio(ax, AMS_raw[key], t_zero, t_off, (-25, 300), title)
+axes[1].legend(labels = [species_labels[1], 'Org'], bbox_to_anchor = (1.1, 1, 0, 0))
+fig.tight_layout()
+fig.savefig(f'{save_path}Org-sulfate_ratio.jpg', dpi = 600)
 #%%
 # Wall loss correction does not completely work
 fig4, ax4 = plt.subplots(1, 2, figsize = (6.3, 3))
@@ -136,38 +141,6 @@ handles, labels = ax4[0].get_legend_handles_labels()
 fig4.legend(handles, labels, loc='upper center', ncol = 2, borderpad = -0.1)
 fig4.tight_layout()
 fig4.savefig(f"{save_path}wall_loss_corr.jpg", dpi = 600)
-#%%
-# Organic to sulfate ratio
-def plot_org_sulfate_ratio(nrows, ncols df, t_zero, t_UV_off, x_lim, title):
-    if nrows > 1 or ncols > 1:
-        fig, axes = plt.subplots(nrows, ncols, figt)
-    time = (df['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
-    total_mass = df['HROrg', 'HRSO4'].sum(axis = 1)
-    org_fraction = df['HROrg'] / total_mass
-    sulfate_fraction = df['HRSO4'] / total_mass
-
-    ax.fill_between(time, 0, sulfate_fraction, facecolor = '#ff0000')
-    ax.fill_between(time, np.ones(len(org_fraction)) - org_fraction, 1, facecolor = '#00cc00')
-    if t_UV_off is not None:
-        UV_off = (pd.to_datetime(t_UV_off) - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
-        ax.vlines(UV_off, 0, 1, linestyles = '--', color = 'k')
-    ax.set(ylim = (0, 1), xlim = x_lim, xlabel = 'Time(min)', ylabel = 'Mass fraction', title = title)
-    return
-
-fig, axes = plt.subplots(1, 2, figsize = (6.3, 3))
-for ax, key, t_zero, exp_label in zip(axes, AMS_keys[2:], t_UV_on[2:], RH[2:]):
-    time = (AMS_raw[key]['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
-    total_mass = AMS_raw[key][AMS_species[:2]].sum(axis = 1)
-    org_fraction = AMS_raw[key][AMS_species[0]] / total_mass
-    sulfate_fraction = AMS_raw[key][AMS_species[1]] / total_mass
-    ax.fill_between(time, 0, sulfate_fraction, facecolor = AMS_colors[1])
-    ax.fill_between(time, np.ones(len(org_fraction))-org_fraction, 1, facecolor = AMS_colors[0])
-    ax.vlines(240, 0, 1, linestyles = '--', color = 'k')
-    ax.set(ylim = (0, 1), xlim = (-25, 300), xlabel = 'Time (min)', ylabel = 'Mass fraction', 
-           title = f"{t_zero.split(' ')[0]} \n {exp_label}")
-axes[1].legend(labels = [species_labels[1], 'Org'], bbox_to_anchor = (1.1, 1, 0, 0))
-fig.tight_layout()
-fig.savefig(f'{save_path}Org-sulfate_ratio.jpg', dpi = 600)
 #%%
 labels =  ['C$_{8}$H$_{8}$O$_{3}$H$^{+}$', 'C$_{5}$H$_{4}$H$^{+}$', 'C$_{6}$H$_{6}$O$_{2}$H$^{+}$', 
            'C$_{7}$H$_{8}$O$_{2}$H$^{+}$', 'C$_{8}$H$_{10}$O$_{4}$H$^{+}$']
@@ -201,27 +174,9 @@ SMPS_mass = [#'260113-vanillin_mass', '260115-vanillin+UV_mass', '260116_vanilli
              '260507_vanillin+UV+seeds_dry_mass', '260508_vanillin+UV+seeds_dry_mass']
 
 for number_key, mass_key, ams_key, ptr_key, t in zip(SMPS_number, SMPS_mass, AMS_raw.keys(), PTRMS.keys(), timestamps.iterrows()):
-    number = time_filtered_conc(SMPS_raw[number_key], ['Total concentration'], [t[1]['UV on'], t[1]['UV off']])
-    mass = time_filtered_conc(SMPS_raw[mass_key], ['Total concentration'], [t[1]['UV on'], t[1]['UV off']])
-    soa_mass = time_filtered_conc(AMS_raw[ams_key], ['HROrg'], [t[1]['UV on'], t[1]['UV off']])
-
-    t_max_number = number.loc[number['Total concentration'] == max(number['Total concentration']), 'Time']
-    t_max_number = pd.to_datetime(t_max_number.iloc[0])
-    t_max_number = [t_max_number - pd.Timedelta(minutes = 5), t_max_number + pd.Timedelta(minutes = 5)]
-    number = time_filtered_conc(number, ['Total concentration'], t_max_number)
-    max_number, number_std = number['Total concentration'].mean(), number['Total concentration'].std()
-
-    t_max_mass = mass.loc[mass['Total concentration'] == max(mass['Total concentration']), 'Time']
-    t_max_mass = pd.to_datetime(t_max_mass.iloc[0])
-    t_max_mass = [t_max_mass - pd.Timedelta(minutes = 5), t_max_mass + pd.Timedelta(minutes = 5)]
-    mass = time_filtered_conc(mass, ['Total concentration'], t_max_mass)
-    max_mass, mass_std = mass['Total concentration'].mean(), mass['Total concentration'].std()
-
-    t_max_soa = soa_mass.loc[soa_mass['HROrg'] == max(soa_mass['HROrg']), 'Time']
-    t_max_soa = pd.to_datetime(t_max_soa.iloc[0])
-    t_max_soa = [t_max_soa - pd.Timedelta(minutes = 5), t_max_soa + pd.Timedelta(minutes = 5)]
-    soa_mass = time_filtered_conc(soa_mass, ['HROrg'], t_max_soa)
-    max_soa, soa_std = soa_mass['HROrg'].mean(), soa_mass['HROrg'].std()
+    max_number, number_std = get_max_conc(SMPS_raw[number_key], 'Total concentration', [t[1]['UV on'], t[1]['UV off']], 5)
+    max_mass, mass_std = get_max_conc(SMPS_raw[mass_key], 'Total concentration', [t[1]['UV on'], t[1]['UV off']], 5)
+    max_soa, soa_std = get_max_conc(AMS_raw[ams_key], 'HROrg', [t[1]['UV on'], t[1]['UV off']], 2)
 
     VOC_start = time_filtered_conc(PTRMS[ptr_key], ['VOC total'], [t[1]['UV on'] - pd.Timedelta(minutes = 5), t[1]['UV on']])
     VL_start, VL_std = VOC_start['VOC total'].mean(), VOC_start['VOC total'].std()
