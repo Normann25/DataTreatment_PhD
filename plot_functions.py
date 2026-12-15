@@ -385,8 +385,8 @@ def plot_org_sulfate_ratio(ax, df, t_zero, t_UV_off, x_lim, title):
 def plot_AMS_mass_spec(data, dict_keys, save_path, exp_titles):
     nrows = len(dict_keys)
 
-    colors = ['#009900', '#7f0073', '#ff00e6', '#9039e6', '#205f7f']    # CH, CHO1, CHOgt1, CHN, CHO1N
-    labels = ['C$_{x}$H$_{y}$', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$N$_{z}$', 'C$_{x}$H$_{y}$O$_{1}$N$_{z}$']
+    colors = ['#000000', '#009900', '#7f0073', '#ff00e6', '#9039e6', '#205f7f']    # HO (org), CH, CHO1, CHOgt1, CHN, CHO1N
+    labels = ['HO', 'C$_{x}$H$_{y}$', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$N$_{z}$', 'C$_{x}$H$_{y}$O$_{1}$N$_{z}$']
 
     fig, axes = plt.subplots(nrows, 1, figsize = (7, 2*nrows))
 
@@ -947,4 +947,3 @@ def plot_SASS(df, timestamps, run_length, datatype, name, save_path):
         fig2.savefig(f'{save_path}SizeDist_{name}_{dtype}.jpg', dpi = 600)
 
     return
-# %%
