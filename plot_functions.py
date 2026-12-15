@@ -409,7 +409,7 @@ def plot_AMS_mass_spec(data, dict_keys, save_path, exp_titles):
                               height = 0.6,
                               loc = 'upper right',
                               bbox_to_anchor = (0.97, 0.9, 0, 0),
-                              bbox_transform = axes[i].transAxes)
+                              bbox_transform = ax.transAxes)
 
         for column, clr, lbl in zip(df.keys()[1:], colors, labels):
             df[column] = df[column] / sum(normalize)
