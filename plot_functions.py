@@ -382,6 +382,52 @@ def plot_org_sulfate_ratio(ax, df, t_zero, t_UV_off, x_lim, title):
 
     return ax
 
+def plot_AMS_mass_spec(data, dict_keys, save_path):
+    nrows = len(dict_keys)
+
+    colors = ['#009900', '#7f0073', '#ff00e6', '#9039e6', '#205f7f']    # CH, CHO1, CHOgt1, CHN, CHO1N
+    labels = ['C$_{x}$H$_{y}$', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$N$_{z}$', 'C$_{x}$H$_{y}$O$_{1}$N$_{z}$']
+
+    fig, axes = plt.subplots(nrows, 1, figsize = (7, 2*nrows))
+
+    for i, key in enumerate(dict_keys):      
+        df = data[key].copy().fillna(0)
+        for column in df.keys()[1:]:
+            df.loc[df[column] < 0, [column]] = 0
+
+        axes[i].text(0.02, 0.85, f'{key.split('_')[-1]}', transform = axes[i].transAxes)
+
+        baseline = np.zeros((len(df[df.keys()[0]])))
+
+        normalize = df[df.keys()[1:]].sum()
+
+        scaled = df[df.keys()[0]] >= 60
+        scaled_df = df[scaled]
+
+        inset_ax = inset_axes(axes[i],
+                              width = 3.5, 
+                              height = 0.6,
+                              loc = 'upper right',
+                              bbox_to_anchor = (0.97, 0.9, 0, 0),
+                              bbox_transform = axes[i].transAxes)
+
+        for j, column in enumerate(df.keys()[1:]):
+            df[column] = df[column] / sum(normalize)
+            scaled_df[column] = scaled_df[column] / sum(normalize)
+
+            axes[i].bar(df[df.keys()[0]], df[column], 0.75, color = colors[j], label = labels[j], bottom = baseline)
+            inset_ax.bar(scaled_df[df.keys()[0]], scaled_df[column], 0.75, color = colors[j], label = labels[j], bottom = baseline[59:])
+
+            baseline += df[column]
+
+        axes[i].set(xlabel = 'm/z', ylabel = 'Relative intensity')
+
+    axes[0].legend(ncols = len(labels), bbox_to_anchor = (1, 1.25, 0, 0))
+    fig.tight_layout()
+    fig.savefig(f'{save_path}{dict_keys[0].split('_')[0]}_AMS_MassSpec.jpg', dpi = 600)
+
+    return fig, axes
+
 def plot_PTRMS_decay(df, parent_compound, fragments, labels, t_zero, ts_fit, ts_exp_end, RH):
     temp = df
 
