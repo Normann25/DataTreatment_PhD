@@ -55,6 +55,7 @@ PTRMS = import_PTRMS([''], path, False)
 AMS = import_AMS([''], path, 0, '%Y-%m-%d %H:%M:%S', timestamps[['HEPA start', 'HEPA stop']].iloc[3:])
 AMS_raw = import_AMS(VL_folders, path, 0, '%d-%m-%Y %H:%M:%S', timestamps[['HEPA start', 'HEPA stop']])
 DAQ = import_DAQ([''], path, 0)
+AMS_mass_spectra = import_data(f'{path}AMS/Mass spectra/', '', None, None, None)
 
 for key in PTRMS.keys():
     parent_compound = PTRMS[key].keys()[3]
@@ -103,13 +104,15 @@ AMS_species = ['HROrg', 'HRSO4', 'familyCHO1', 'familyCHOgt1', 'familyCH', 'fami
 species_labels = ['Total SOA', 'SO$_{4}$', 'C$_{x}$H$_{y}$O$_{1}$', 'C$_{x}$H$_{y}$O$_{>1}$', 'C$_{x}$H$_{y}$', 'C$_{x}$H$_{y}$N$_{z}$']
 fig3, ax3 = plt.subplots(2, 2, figsize = (6.3, 6))
 for ax, bg_time, t_zero, t_off, key, label in zip(ax3.flatten(), t_HEPA, t_UV_on, t_UV_off, AMS_keys, ['a)', 'b)', 'c)', 'd)']):
-    ax.axvspan(0, 240, color = 'yellow', alpha = 0.15, lw = 0, label = None)
     ax.set(xlim = (-100, 300), xlabel = 'Time (min)', ylabel = 'Concentration ($\mu$g m$^{-3}$)')
     for specie, clr, specie_label in zip(AMS_species, AMS_colors, species_labels):
-        plot_total(ax, AMS_raw[key], specie, clr, t_zero)
+        time = (AMS_raw[key]['Time'] - pd.to_datetime(t_zero)) / pd.Timedelta(minutes = 1)
+        ax.plot(time, AMS_raw[key][specie], color = clr, lw = 1, label = specie_label)
     ax.text(0.05, 0.9, label, transform = ax.transAxes, fontsize = 12)
-handles, _ = ax3[0][0].get_legend_handles_labels()
-fig3.legend(handles, labels = species_labels, loc='upper center', ncol = 6, borderpad = -0.1)
+handles, labels = ax3[0][0].get_legend_handles_labels()
+fig3.legend(handles, labels = labels, loc='upper center', ncol = 6, borderpad = -0.1)
+for ax in ax3.flatten():
+    ax.axvspan(0, 240, color = 'yellow', alpha = 0.15, lw = 0, label = None, zorder = -10)
 fig3.tight_layout(pad = 2)
 fig3.savefig(f"{save_path}AMS_timeseries_v2.jpg", dpi = 600)
 
@@ -160,6 +163,13 @@ for key, row, RH in zip(PTRMS.keys(), timestamps.iterrows(), exp_RH):
 
     fig.tight_layout()
     fig.savefig(f"{save_path}2026_PTRMS/{t_fit[0].split(' ')[0]}_VL_decay.jpg", dpi = 600)
+#%%
+# AMS mass spectra
+AMS_MS_keys = ['260501_AMS_VL+UV_dry_MS_exp-end', '260429_AMS_VL+UV_85RH_MS_exp-end',
+               '260507_AMS_VL+UV+seeds_dry_MS_exp-end', '260505_AMS_VL+UV+seeds_85RH_MS_exp-end']
+Exp_titles = ['Dry', '85% RH', 'seeds, dry', 'seeds, 85% RH']
+
+plot_AMS_mass_spec(AMS_mass_spectra, AMS_MS_keys, save_path, Exp_titles)
 #%%
 SMPS_number = [#'260113-vanillin_number', '260115-vanillin+UV_number', '260116_vanillin+apinene+UV_number',
                '260421_vanillin+UV_dry_number', '260422_vanillin+UV_dry_number', '260423_Vanillin70ppb_UV_RH70_number',
