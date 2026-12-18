@@ -211,3 +211,20 @@ for number_key, mass_key, ams_key, ptr_key, t in zip(SMPS_number, SMPS_mass, AMS
     print(f"SOA yeild: Y = {Y_SOA:.1f}%")
     print(f'RH = {RH_mean:.1f} +- {RH_std:.3f}')
     print(f"T = {daq['Temp_C'].mean():.1f}")
+
+#%%
+path = '../../../Data/Processed data/2026_vanillin-campaign/'
+folders = ['20260113_Vanillin_gas_particle_UV/', '20260115_vanillin+UV_20C/', '20260116_vanillin70ppb_AP70ppb_UV_20C/']
+
+data = import_PTRMS(folders, path, False)
+
+timestamps = [['2026-01-13 14:31', '2026-01-13 14:36'],
+              ['2026-01-15 11:05', '2026-01-15 11:10'],
+              ['2026-01-16 12:39', '2026-01-16 12:44']]
+
+ptr_keys = ['260113_Vanillin+UV_20RH', '260115_Vanillin+UV_dry', '260116_Vanillin+a-pinene+UV_dry']
+
+for key, ts in zip(ptr_keys, timestamps):
+    temp = time_filtered_conc(data[key], [data[key].keys()[2]], ts)
+
+    print(temp[data[key].keys()[2]].mean())
